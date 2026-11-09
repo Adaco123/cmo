@@ -14,11 +14,15 @@ import type { RecetaHandle } from './Receta';
 import styles from './RegistroClinico.module.css';
 import { createRegistroCompleto } from '../../api/historialClinico';
 import type { RegistroCompletoPayload, RegistroCompletoResponse } from '../../api/historialClinico';
+import AsistenteIAPanel from './AsistenteIAPanel';
+import { SUGERENCIAS_BORRADOR } from './asistenteIASugerencias';
+import { chatIAPaciente } from '../../api/ia';
+import type { BorradorIA } from '../../api/ia';
 import Examenes from './Examenes';
 import type { ExamenesHandle } from './Examenes';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faUser, faCapsules, faFlaskVial, faXmark, faCalendarDays
+  faUser, faCapsules, faFlaskVial, faXmark, faCalendarDays, faWandMagicSparkles
 } from '@fortawesome/free-solid-svg-icons';
 import { useErrorToast } from '../../components/ErrorToastProvider';
 import { extractErrorMessage } from '../../utils/errors';
@@ -507,16 +511,27 @@ const RegistroClinico: React.FC<RegistroClinicoProps> = ({
   }, []);
 
   const [drawerRxOpen, setDrawerRxOpen] = useState(false);
+  const [iaAbierto, setIaAbierto] = useState(false);
+
+  // Foto actual de lo que el médico lleva llenado; se arma en el momento de
+  // enviar cada pregunta, así la IA siempre ve la última versión del formulario.
+  const construirBorrador = (): BorradorIA => ({
+    vitales: { ...vitales },
+    secciones: { ...secciones },
+    alergias: alergiasRegistro,
+    control_nota: controlNota,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === 'e') { e.preventDefault(); setDrawerExamOpen(true); }
       if (e.altKey && e.key.toLowerCase() === 'r') { e.preventDefault(); setDrawerRxOpen(true); }
+      if (e.altKey && e.key.toLowerCase() === 'i' && pacienteIdFinal) { e.preventDefault(); setIaAbierto(true); }
       if (e.key === 'Escape') { setDrawerExamOpen(false); setDrawerRxOpen(false); }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [pacienteIdFinal]);
 
   // Cerrar/cancelar TODO el registro clínico (no solo un drawer interno)
   // descarta las sesiones de captura QR abiertas ligadas al paciente:
@@ -829,6 +844,13 @@ const RegistroClinico: React.FC<RegistroClinicoProps> = ({
               <span className={styles.ico}><FontAwesomeIcon icon={faCapsules} /></span>
               Recetar <kbd>Alt+R</kbd>
             </div>
+
+            {pacienteIdFinal && (
+              <div className={`${styles.dockBtn} ${styles.ia}`} onClick={() => setIaAbierto(true)}>
+                <span className={styles.ico}><FontAwesomeIcon icon={faWandMagicSparkles} /></span>
+                Asistente IA <kbd>Alt+I</kbd>
+              </div>
+            )}
           </div>
 
           {/*
@@ -865,6 +887,18 @@ const RegistroClinico: React.FC<RegistroClinicoProps> = ({
           />
         </div>
       </div>
+
+      {pacienteIdFinal && (
+        <AsistenteIAPanel
+          subtitulo="Registro en curso"
+          introTitulo="¿En qué te ayudo con este registro?"
+          introTexto="Veo lo que llevas llenado en el formulario y el historial de este paciente. Puedes pedirme que valore el registro o la medicación, o preguntarme datos de registros anteriores, como el peso. Elige una opción o escribe:"
+          sugerencias={SUGERENCIAS_BORRADOR}
+          consultar={async (mensajes) => (await chatIAPaciente(pacienteIdFinal, mensajes, construirBorrador())).respuesta}
+          abierto={iaAbierto}
+          onCerrar={() => setIaAbierto(false)}
+        />
+      )}
 
       {calendarioControl.abierto &&
         createPortal(

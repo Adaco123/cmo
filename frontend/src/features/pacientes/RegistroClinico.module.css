@@ -749,6 +749,10 @@
   border-color: var(--primary-light);
 }
 
+.dockBtn.ia:hover {
+  border-color: var(--accent);
+}
+
 /* ============================================================
    FICHA DEL PACIENTE (sticky bajo el topbar)
    ============================================================ */

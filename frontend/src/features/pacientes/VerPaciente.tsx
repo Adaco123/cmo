@@ -8,6 +8,9 @@ import EditarRegistroClinico from './EditarRegistroClinico';
 import type { RegistroCompletoUpdateResponse } from '../../api/historialClinico';
 import RegistroClinicoDetalle from './RegistroClinicoDetalle';
 import Control from './Control';
+import AsistenteIAPanel from './AsistenteIAPanel';
+import { SUGERENCIAS_HISTORIAL } from './asistenteIASugerencias';
+import { chatIAPaciente } from '../../api/ia';
 import CrearCita from '../../components/CrearCita.tsx';
 import Cobrar from '../../features/pacientes/Cobrar';
 import AdjuntarArchivos from './AdjuntarArchivos';
@@ -36,6 +39,7 @@ import {
   faFileSignature,
   faXmark,
   faCloudUploadAlt,
+  faWandMagicSparkles,
 } from '@fortawesome/free-solid-svg-icons';
 
 interface VerPacienteProps {
@@ -297,6 +301,7 @@ const VerPaciente: React.FC<VerPacienteProps> = ({ paciente, onClose }) => {
     [adjuntosCargados, paciente?.id],
   );
   const [showControl, setShowControl] = useState(false);
+  const [iaAbierto, setIaAbierto] = useState(false);
   const [showCobrar, setShowCobrar] = useState(false);
   const [consultaIdParaCobro, setConsultaIdParaCobro] = useState<number | null>(null);
 
@@ -536,7 +541,19 @@ const VerPaciente: React.FC<VerPacienteProps> = ({ paciente, onClose }) => {
       {/* ================= COLUMNA DERECHA: TIMELINE ================= */}
       <main className={styles.main}>
         <div className={styles.mainHead}>
-          <h1>Historial clínico</h1>
+          <div className={styles.tituloFila}>
+            <h1>Historial clínico</h1>
+            {paciente && (
+              <button
+                type="button"
+                className={styles.btnIA}
+                onClick={() => setIaAbierto(true)}
+                title="Preguntar a la IA sobre el historial del paciente"
+              >
+                <FontAwesomeIcon icon={faWandMagicSparkles} /> Asistente IA
+              </button>
+            )}
+          </div>
           <div className={styles.mainHeadRight}>
             <span className={styles.contador}>
               {itemsHistorial.length} {itemsHistorial.length === 1 ? 'consulta' : 'consultas'}
@@ -604,6 +621,19 @@ const VerPaciente: React.FC<VerPacienteProps> = ({ paciente, onClose }) => {
           </div>
         )}
       </main>
+
+      {paciente && (
+        <AsistenteIAPanel
+          key={paciente.id}
+          subtitulo="Historial del paciente"
+          introTitulo="¿Qué quieres saber de este paciente?"
+          introTexto="Tengo a la vista sus registros clínicos: signos vitales, diagnósticos y tratamientos. Pregunta lo que necesites, por ejemplo cuánto pesaba en una consulta anterior, o elige una opción:"
+          sugerencias={SUGERENCIAS_HISTORIAL}
+          consultar={async (mensajes) => (await chatIAPaciente(paciente.id, mensajes)).respuesta}
+          abierto={iaAbierto}
+          onCerrar={() => setIaAbierto(false)}
+        />
+      )}
 
       {/* ================= MODALES DE CREACIÓN ================= */}
       {/* HistoriaClinica (RegistroClinico.tsx) es un modal autocontenido:

@@ -777,16 +777,32 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.8rem;
   margin-top: 1.4rem;
   padding-top: 1.2rem;
   border-top: 1px solid var(--border-color);
 }
 
+.modalAcciones .btnSecundario,
 .modalAcciones .btnPrimario {
+  margin-top: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  border: 1.5px solid transparent;
+  padding: 0.6rem 1.2rem;
+}
+
+.modalAcciones .btnSecundario {
+  border-color: var(--border-color);
+}
+
+.modalAcciones .btnSecundario:hover {
+  border-color: var(--primary);
 }
 
 /* ============================================================

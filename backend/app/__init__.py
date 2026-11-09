@@ -19,6 +19,7 @@ from app.consultorios.api_v1_0 import consultorios_bp
 from app.empleados.api_v1_0 import empleados_bp
 from app.estados_cita.api_v1_0 import estados_cita_bp
 from app.estados_cobro.api_v1_0 import estados_cobro_bp
+from app.ia.api_v1_0 import ia_bp
 from app.informes_ecografia.api_v1_0 import informes_ecografia_bp
 from app.medicos.api_v1_0 import medicos_bp
 from app.metodos_pago.api_v1_0 import metodos_pago_bp
@@ -50,6 +51,7 @@ BLUEPRINTS = (
     (historial_clinico_bp, "/api/historial_clinico"),
     (historial_clinico_reportes_bp, "/api/historial_clinico/reportes"),
     (historial_clinico_consentimiento_bp, "/api/historial_clinico/reportes"),
+    (ia_bp, "/api/ia"),
     (informes_ecografia_bp, "/api/informes_ecografia"),
     (medicos_bp, "/api/medicos"),
     (metodos_pago_bp, "/api/metodos_pago"),

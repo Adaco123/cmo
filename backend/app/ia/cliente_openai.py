@@ -1,17 +1,3 @@
-"""Cliente mínimo para la API de OpenAI (Chat Completions).
-
-Se usa `requests` directo en vez del SDK oficial para no sumar otra
-dependencia. La API key sale SIEMPRE de variables de entorno del servidor
-(nunca viaja ni se guarda en el frontend).
-
-Variables de entorno:
-    OPENAI_API_KEY            obligatoria
-    OPENAI_MODEL              por defecto "gpt-5.4-mini"
-    OPENAI_REASONING_EFFORT   por defecto "low"; dejarla vacía si el modelo
-                              elegido no soporta reasoning_effort
-    OPENAI_MAX_OUTPUT_TOKENS  por defecto 4000 (en modelos con razonamiento
-                              este tope incluye los tokens de razonamiento)
-"""
 import os
 
 import requests
@@ -22,8 +8,6 @@ MODELO_POR_DEFECTO = "gpt-5.4-mini"
 
 
 class IAError(Exception):
-    """Fallo al consultar la IA. `mensaje` es seguro de mostrar al usuario."""
-
     def __init__(self, mensaje: str, status_code: int = 502):
         super().__init__(mensaje)
         self.mensaje = mensaje
@@ -34,11 +18,7 @@ def ia_configurada() -> bool:
     return bool(os.environ.get("OPENAI_API_KEY", "").strip())
 
 
-def consultar_openai(system_prompt: str, user_prompt: str) -> dict:
-    """Envía un prompt a OpenAI y devuelve {"texto", "modelo", "tokens"}.
-
-    Lanza IAError con un mensaje legible si algo falla.
-    """
+def consultar_openai(mensajes: list) -> dict:
     api_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not api_key:
         raise IAError("La IA no está configurada en el servidor (falta OPENAI_API_KEY).", 503)
@@ -52,10 +32,7 @@ def consultar_openai(system_prompt: str, user_prompt: str) -> dict:
 
     payload = {
         "model": modelo,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
+        "messages": mensajes,
         "max_completion_tokens": max_tokens,
     }
     if esfuerzo:
@@ -66,7 +43,7 @@ def consultar_openai(system_prompt: str, user_prompt: str) -> dict:
             OPENAI_URL,
             headers={"Authorization": f"Bearer {api_key}"},
             json=payload,
-            timeout=(10, 100),  # (conectar, leer): gunicorn/nginx cortan a los 120 s
+            timeout=(10, 100),
         )
     except requests.Timeout:
         raise IAError("La IA tardó demasiado en responder. Intenta de nuevo.", 504)
@@ -85,7 +62,6 @@ def consultar_openai(system_prompt: str, user_prompt: str) -> dict:
         raise IAError("El servicio de IA devolvió una respuesta inesperada.", 502)
 
     if not texto:
-        # Típico cuando el razonamiento consumió todo max_completion_tokens.
         current_app.logger.error(
             "OpenAI devolvió contenido vacío (finish_reason=%s)",
             data["choices"][0].get("finish_reason"),
@@ -104,10 +80,6 @@ def consultar_openai(system_prompt: str, user_prompt: str) -> dict:
 
 
 def _error_desde_respuesta(resp) -> IAError:
-    """Traduce un error HTTP de OpenAI a un mensaje entendible para el médico.
-
-    El detalle técnico va al log del servidor, no al usuario.
-    """
     try:
         err = (resp.json() or {}).get("error") or {}
     except ValueError:
