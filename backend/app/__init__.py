@@ -35,6 +35,7 @@ from app.tipos_archivo.api_v1_0 import tipos_archivo_bp
 from app.usuarios.api_v1_0 import usuarios_bp
 from app.recetas.api_v1_0 import recetas_bp
 from app.examenes_complementarios.api_v1_0 import examenes_complementarios_bp
+from app.whatsapp import whatsapp_bp
 jwt = JWTManager()
 
 BLUEPRINTS = (
@@ -64,6 +65,7 @@ BLUEPRINTS = (
     (usuarios_bp, "/api/usuarios"),
     (recetas_bp,"/api/recetas"),
     (examenes_complementarios_bp, "/api/examenes"),
+    (whatsapp_bp, "/api/whatsapp"),
 )
 
 
